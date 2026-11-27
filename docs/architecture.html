@@ -1,0 +1,138 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1600px; background: #f4f5fa; font-family: "Segoe UI", Inter, system-ui, sans-serif; color: #1d2233; padding: 40px 48px 36px; }
+  .title { display: flex; align-items: center; gap: 16px; margin-bottom: 6px; }
+  .logo { width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg,#6366f1,#4338ca); color: #fff; font-weight: 800; font-size: 26px; display: grid; place-items: center; }
+  h1 { font-size: 32px; letter-spacing: -.02em; }
+  .sub { color: #6b7189; font-size: 16px; margin: 0 0 26px 68px; }
+
+  .band { display: grid; grid-template-columns: 190px 1fr; gap: 18px; align-items: stretch; }
+  .label { border-radius: 14px; padding: 16px 16px; color: #fff; display: flex; flex-direction: column; justify-content: center; }
+  .label b { font-size: 17px; display: block; }
+  .label span { font-size: 12.5px; opacity: .85; margin-top: 4px; font-family: Consolas, monospace; }
+  .row { display: flex; gap: 12px; align-items: stretch; background: #fff; border: 1px solid #e3e6f0; border-radius: 14px; padding: 14px; }
+  .card { flex: 1; border-radius: 11px; padding: 12px 14px; border: 1px solid; min-width: 0; }
+  .card h3 { font-size: 15px; margin-bottom: 4px; }
+  .card p { font-size: 12.5px; line-height: 1.45; color: #4a5068; }
+  .card code { font-family: Consolas, monospace; font-size: 11.5px; background: rgba(0,0,0,.05); padding: 0 4px; border-radius: 4px; }
+  .arrow-h { display: grid; place-items: center; color: #9aa0b8; font-size: 22px; font-weight: 700; flex: none; width: 14px; }
+  .arrow-v { display: grid; grid-template-columns: 190px 1fr; gap: 18px; height: 30px; }
+  .arrow-v div:last-child { display: flex; justify-content: center; align-items: center; color: #9aa0b8; font-size: 22px; }
+  .arrow-v div:last-child::before { content: ""; width: 2px; height: 18px; background: #b9bed2; margin-right: -2px; }
+
+  .c-data   { background: #f1f3f9; border-color: #d9dded; }   .l-data  { background: #475069; }
+  .c-prep   { background: #eef6ff; border-color: #cfe3fb; }   .l-prep  { background: #2563eb; }
+  .c-feat   { background: #f0fbf7; border-color: #c9ecdc; }   .l-feat  { background: #059669; }
+  .c-model  { background: #f3f1ff; border-color: #d9d3fd; }   .l-model { background: #4f46e5; }
+  .c-rf     { background: #4f46e5; border-color: #4338ca; color: #fff; } .c-rf p { color: #e4e2ff; } .c-rf code { background: rgba(255,255,255,.15); }
+  .c-base   { background: #fff7e6; border-color: #fbdca4; }
+  .c-dec    { background: #fff5f5; border-color: #f8d0d0; }   .l-dec   { background: #dc2626; }
+  .c-ui     { background: #f2f7f4; border-color: #cfe5d8; }   .l-ui    { background: #0f766e; }
+  .split { display: flex; flex-direction: column; gap: 10px; flex: 1.25; }
+  .split .card { flex: none; }
+  .note { font-size: 11.5px; color: #6b7189; margin-top: 6px; }
+
+  .footer { margin-top: 26px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .chip { background: #fff; border: 1px solid #dfe2ee; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; color: #3a4060; }
+  .chip.k { background: #1d2233; color: #fff; border-color: #1d2233; }
+  .legend { margin-left: auto; font-size: 12.5px; color: #6b7189; }
+</style></head>
+<body>
+  <div class="title"><div class="logo">S</div><h1>StockSense — Application Architecture</h1></div>
+  <p class="sub">Retail Smart Stock &amp; Replenishment Advisor · runs 100% in the browser · no backend, no logins, no paid keys</p>
+
+  <!-- DATA -->
+  <div class="band">
+    <div class="label l-data"><b>1 · Data sources</b><span>data/*.csv</span></div>
+    <div class="row">
+      <div class="card c-data"><h3>sales.csv</h3><p>Daily units, regular &amp; selling price, discount, promotion type, revenue</p></div>
+      <div class="card c-data"><h3>inventory.csv</h3><p>Opening/closing stock, received, wasted, on order, lead time, shelf life, unit cost</p></div>
+      <div class="card c-data"><h3>calendar.csv</h3><p>Weekends, holidays, festivals + phase, store sale events, salary days, weather / events · runs into the future</p></div>
+      <div class="card c-data"><h3>generate_data.py</h3><p>Seeded synthetic generator: 20 products · 2025-01-01 → 2026-11-26 · festivals, promos, stock-outs, wastage</p></div>
+      <div class="card c-data"><h3>⇪ Upload test CSVs</h3><p>Judges' data via the <b>Data &amp; model</b> tab, parsed with PapaParse → same pipeline + retrain</p></div>
+    </div>
+  </div>
+  <div class="arrow-v"><div></div><div>▼</div></div>
+
+  <!-- PREP -->
+  <div class="band">
+    <div class="label l-prep"><b>2 · Preprocessing</b><span>engine.prepare()</span></div>
+    <div class="row">
+      <div class="card c-prep"><h3>Validate</h3><p>Required columns checked; clear error message if a file is wrong</p></div>
+      <div class="arrow-h">→</div>
+      <div class="card c-prep"><h3>Clean</h3><p>Remove duplicates, coerce types, negatives → 0, fill missing days with 0 sales</p></div>
+      <div class="arrow-h">→</div>
+      <div class="card c-prep"><h3>Join</h3><p>Sales + inventory on (date, product); calendar on date → one daily record per product</p></div>
+      <div class="arrow-h">→</div>
+      <div class="card c-prep"><h3>Censored demand</h3><p>Out-of-stock days (closing = 0) flagged and excluded from training</p></div>
+      <div class="arrow-h">→</div>
+      <div class="card c-prep"><h3>Outliers</h3><p>Unexplained spikes &gt; Q3 + 3×IQR capped; festival / promo spikes kept</p></div>
+    </div>
+  </div>
+  <div class="arrow-v"><div></div><div>▼</div></div>
+
+  <!-- FEATURES -->
+  <div class="band">
+    <div class="label l-feat"><b>3 · Feature engineering</b><span>engine.featureRow() · 22 features</span></div>
+    <div class="row">
+      <div class="card c-feat"><h3>Calendar</h3><p>Weekday, weekend, month, holiday, salary days, days to festival, festival day, day after, rain / cricket</p></div>
+      <div class="card c-feat"><h3>Promotion</h3><p>On promo, discount %, Buy 1 Get 1, store event (future: from calendar or what-if)</p></div>
+      <div class="card c-feat"><h3>Product</h3><p>Category, shelf life</p></div>
+      <div class="card c-feat"><h3>History (lag ≥ 14 days)</h3><p>Normal level (normal days only), 7 vs 28-day trend, volatility, weekday ratio, <b>last year's festival uplift</b>, last year's seasonal ratio</p></div>
+    </div>
+  </div>
+  <div class="arrow-v"><div></div><div>▼</div></div>
+
+  <!-- MODEL -->
+  <div class="band">
+    <div class="label l-model"><b>4 · Model</b><span>ml.js · train.worker.js</span></div>
+    <div class="row">
+      <div class="card c-model"><h3>Training set</h3><p>Time split: before 2 Oct 2026 · stock-out days excluded · 1,500 sampled rows, promo / festival / holiday days ×4</p></div>
+      <div class="arrow-h">→</div>
+      <div class="card c-rf"><h3>Random Forest regressor</h3><p>One global model · 20 trees · depth 8<br>Target = <code>sales ÷ normal level</code> → × level = units<br>Trained in a Web Worker (UI never freezes)</p></div>
+      <div class="arrow-h">→</div>
+      <div class="split">
+        <div class="card c-model"><h3>Model store</h3><p><code>model/model.json</code> pre-trained (instant load) · browser cache · retrain on new data</p></div>
+        <div class="card c-base"><h3>Baseline: moving average</h3><p>28-day average × weekday ratio — the benchmark to beat</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="arrow-v"><div></div><div>▼</div></div>
+
+  <!-- DECISIONS -->
+  <div class="band">
+    <div class="label l-dec"><b>5 · Decision engine</b><span>analyze · recommend · explain · backtest</span></div>
+    <div class="row">
+      <div class="card c-dec"><h3>Forecast &amp; uncertainty</h3><p>Daily demand for the next 35 days · σ from each product's backtest error (Poisson floor) · 80% range</p></div>
+      <div class="card c-dec"><h3>Replenishment policy</h3><p>Order-up-to: μ + z·σ over lead time + review period − (on hand + on order) · shelf-life cap · 90% / 95% service</p></div>
+      <div class="card c-dec"><h3>Risk &amp; alerts</h3><p>P(stock-out) now → after order · High / Medium / Low · priority = revenue at risk · excess &amp; expected waste</p></div>
+      <div class="card c-dec"><h3>Explainability</h3><p>Switch one driver off at a time (promo, festival, weekend…) → "adds +N units" + plain-English reasoning</p></div>
+      <div class="card c-dec"><h3>Backtest</h3><p>Last 8 weeks (Dussehra + Diwali): WAPE ML vs MA · day-by-day replay: actual store vs MA vs advisor</p></div>
+    </div>
+  </div>
+  <div class="arrow-v"><div></div><div>▼</div></div>
+
+  <!-- UI -->
+  <div class="band">
+    <div class="label l-ui"><b>6 · User interface</b><span>index.html · app.js · Chart.js</span></div>
+    <div class="row">
+      <div class="card c-ui"><h3>Dashboard</h3><p>Alert banner · KPIs · upcoming events · urgent replenishment priority list · excess inventory</p></div>
+      <div class="card c-ui"><h3>Product insight</h3><p>Sales + forecast band + projected stock chart · recommendation · explanation · what-if promotion</p></div>
+      <div class="card c-ui"><h3>Backtest</h3><p>Stock-outs 22 → 5 · lost units −64% · stock value −27% · per-product results table</p></div>
+      <div class="card c-ui"><h3>Data &amp; model</h3><p>Upload &amp; retrain · data-quality report · model card · assumptions</p></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="chip k">Stack</span>
+    <span class="chip">HTML / CSS / vanilla JS (no build)</span>
+    <span class="chip">ml.js Random Forest</span>
+    <span class="chip">Chart.js</span>
+    <span class="chip">PapaParse</span>
+    <span class="chip">Web Worker</span>
+    <span class="chip">Libraries vendored → works offline</span>
+    <span class="chip">Static hosting (python -m http.server / GitHub Pages)</span>
+  </div>
+</body></html>

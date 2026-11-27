@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StockSense — Smart Stock & Replenishment Advisor</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="vendor/papaparse.min.js"></script>
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="vendor/ml.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">S</div>
+      <div>
+        <div class="brand-name">StockSense</div>
+        <div class="brand-sub">Smart Stock &amp; Replenishment Advisor</div>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="dashboard" class="active">Dashboard</button>
+      <button data-tab="product">Product insight</button>
+      <button data-tab="backtest">Backtest</button>
+      <button data-tab="data">Data &amp; model</button>
+    </nav>
+    <div class="status" id="status"><span class="dot"></span><span id="status-text">Loading…</span></div>
+  </header>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard" class="tab active">
+      <div id="alert-banner"></div>
+      <div class="toolbar">
+        <div>
+          <h1>Replenishment overview</h1>
+          <p class="muted" id="asof"></p>
+        </div>
+        <div class="controls">
+          <div class="seg" id="horizon-seg"><button data-h="7" class="active">7 days</button><button data-h="14">14 days</button></div>
+          <select id="cat-filter"><option value="">All categories</option></select>
+          <input id="search" type="search" placeholder="Search products…">
+        </div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="card" id="events-card"></div>
+      <div class="card">
+        <div class="card-head"><h2>Urgent replenishment — priority list</h2><span class="muted small">Click a row for the full explanation</span></div>
+        <div class="table-wrap"><table id="priority-table"></table></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Excess inventory</h2><span class="muted small">Stock well above expected demand or likely to expire unsold</span></div>
+        <div class="table-wrap"><table id="excess-table"></table></div>
+      </div>
+    </section>
+
+    <!-- PRODUCT -->
+    <section id="tab-product" class="tab">
+      <div class="toolbar">
+        <div class="controls">
+          <select id="product-select"></select>
+          <div class="seg" id="horizon-seg-2"><button data-h="7" class="active">7 days</button><button data-h="14">14 days</button></div>
+        </div>
+        <div class="whatif">
+          <label class="switch"><input type="checkbox" id="whatif-on"><span></span></label>
+          <span>What-if: run a promotion</span>
+          <input type="range" id="whatif-disc" min="5" max="40" step="5" value="20" disabled>
+          <b id="whatif-val">20% off</b>
+        </div>
+      </div>
+      <div class="kpis" id="product-kpis"></div>
+      <div class="grid-2">
+        <div class="card span-2">
+          <div class="card-head"><h2 id="chart-title">Demand &amp; stock outlook</h2><span class="muted small">Bars: actual sales · dashed: model on past days · shaded: 80% forecast range</span></div>
+          <div class="chart-box tall"><canvas id="product-chart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Why this recommendation?</h2></div>
+          <p id="explain-text" class="explain"></p>
+          <div class="chart-box short"><canvas id="driver-chart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Track record (last 8 weeks)</h2></div>
+          <div id="product-track"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BACKTEST -->
+    <section id="tab-backtest" class="tab">
+      <div class="toolbar">
+        <div>
+          <h1>Would the advisor have done better?</h1>
+          <p class="muted" id="bt-sub"></p>
+        </div>
+      </div>
+      <div class="kpis" id="bt-kpis"></div>
+      <div class="grid-2">
+        <div class="card"><div class="card-head"><h2>Policy comparison</h2></div><div class="chart-box"><canvas id="bt-policy-chart"></canvas></div></div>
+        <div class="card"><div class="card-head"><h2>Daily demand: actual vs forecasts (all products)</h2></div><div class="chart-box"><canvas id="bt-daily-chart"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Results for every product</h2><span class="muted small">WAPE = total absolute error ÷ total sales (lower is better)</span></div>
+        <div class="table-wrap"><table id="bt-table"></table></div>
+      </div>
+      <div class="card note" id="bt-notes"></div>
+    </section>
+
+    <!-- DATA -->
+    <section id="tab-data" class="tab">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h2>Load test data</h2></div>
+          <p class="muted">Upload all three CSVs (same columns as the sample data). Everything runs in this browser — nothing is sent anywhere.</p>
+          <div class="uploads">
+            <label>sales.csv <input type="file" id="f-sales" accept=".csv"></label>
+            <label>inventory.csv <input type="file" id="f-inventory" accept=".csv"></label>
+            <label>calendar.csv <input type="file" id="f-calendar" accept=".csv"></label>
+          </div>
+          <div class="row-btns">
+            <button class="btn primary" id="btn-upload">Load &amp; retrain</button>
+            <button class="btn" id="btn-retrain">Retrain on current data</button>
+          </div>
+          <p id="upload-msg" class="small"></p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Model</h2></div>
+          <div id="model-card"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Data quality report</h2></div>
+          <div id="dq-card"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Assumptions</h2></div>
+          <ul class="assumptions">
+            <li>Single store; orders are placed at end of day and arrive after the supplier lead time.</li>
+            <li>On out-of-stock days sales understate true demand (censored), so those days are excluded from training. In the backtest, lost demand on those days is estimated as max(actual sales, model forecast).</li>
+            <li>Unexplained spikes (no promotion, festival, holiday or event) above Q3 + 3×IQR of the product's sales-to-local-level ratio are capped before training.</li>
+            <li>Forecast uncertainty comes from each product's backtest errors (relative RMSE, with a Poisson floor), assuming normally distributed demand over the period.</li>
+            <li>Store-wide sale events in the calendar are known in advance; product-level promotions in the future are only included when you add them with the what-if control.</li>
+            <li>Service level: 90% for perishables (shelf life ≤ 30 days), 95% for everything else. Review period: daily for shelf life ≤ 7 days, otherwise every 3 days.</li>
+            <li>Forecasts use history up to 14 days before each target day, so one model serves any horizon up to 14 days without feeding forecasts back in. Beyond 14 days the latest available level is reused.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="overlay" class="overlay">
+    <div class="overlay-box">
+      <div class="spinner"></div>
+      <div id="overlay-title">Preparing data…</div>
+      <div id="overlay-sub" class="muted small"></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
